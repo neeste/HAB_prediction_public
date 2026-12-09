@@ -1,0 +1,4 @@
+*.asv
+.DS_Store
+figs/*.svg
+figs/*.err
