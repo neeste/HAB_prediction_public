@@ -59,6 +59,29 @@ without either tool, since each one carries its own data.
 The 40 values in `figdata.json` are the coordinates of the points Figure 1
 plots.
 
+## The unaided speech intelligibility index
+
+`sii_unaided.m` computes the index reported post hoc in section 4.1, by the
+one-third-octave procedure of ANSI S3.5-1997 with self-speech masking and the
+upward spread of masking. Its speech and noise spectra are measured from the
+test material rather than taken from the standard's tables, which the stimulus
+set makes possible: each test token is speech plus noise and the matching
+practice token is the same speech at 60 dB SNR, so subtracting one from the other
+recovers the noise. The speech component is built at unit rms and presented at
+65 dB SPL, which fixes the calibration.
+
+Those band levels are cached in `sii_bands.mat`, so this part reproduces from
+this repository alone, without the stimulus waveforms, which are not here. Only
+the per-ear step needs the audiograms.
+
+Two choices in it look like shortcuts and are not. The spectra are measured over
+the speech-active part of each token rather than the whole file, because the
+leading and trailing silence dilutes the speech but not the noise and puts every
+token about 1.6 dB below its nominal SNR; measured in speech the ratios come back
+at nominal within 0.6 dB, which is the check that the basis is right. And the
+level distortion factor is omitted because at this presentation level it clips
+to 1.
+
 ## The pre-analysis plan
 
 `PRESPECIFICATION.md` is the plan as it stood before the predictive analyses were
