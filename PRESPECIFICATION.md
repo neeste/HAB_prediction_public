@@ -163,22 +163,64 @@ reported with the same prominence as a confirmation.
 
 # 8. Prespecified re-analysis of fitting variability
 
-**TRIGGER CLOSED, 2026-11-23.** This section was conditional on the 19 missing
-aided ears appearing in `Data/qVCV_HAfit.xlsx`. They will not: the verification
-for those ears was saved only as Verifit screenshots, and SN has told S. Harris
-to disregard them. The usable count is fixed at the 18 ears holding both a
-target and a laboratory measurement, section 4.5 of the manuscript states 18
-explicitly, and the re-analysis below will not be run.
+**TRIGGER REOPENED AND RUN, 2026-12-10.** This section had been closed on
+2026-11-23 on the premise that the verification for the missing aided ears
+existed only as Verifit screenshots that would never be read. SN located those
+screenshots and copied them to `Data/Verifit` on 2026-12-10. They are Audioscan
+printouts carrying the numeric table view, so the premise was wrong. The sheet
+was completed from them (`VERIFIT-EXTRACTION.md`), the usable count went from
+18 ears to 32 of the 40, and the rule written below was applied unchanged.
 
-The section is kept rather than deleted for two reasons. It records that the
-decision rule was fixed before the question was settled, which is the point of
-writing it down, and it documents that the absolute-deviation test sitting at
-p 0.101 was identified as the one at risk in advance rather than explained away
-afterwards. Nothing in it is pending.
+**Outcome: the set-aside FAILS.** By section 8.3, on both of the grounds that
+section names and for two of the four measures:
 
-Separate from the two tests above, and triggered by different data: the 19
-aided ears not yet present in `Data/qVCV_HAfit.xlsx`. The sheet currently holds
-21 of the 40.
+| measure | r with the residual | p | n | matched change in cv R-squared |
+|---|---:|---:|---:|---:|
+| mean deviation from target | +0.07 | 0.682 | 33 | -0.052 |
+| **absolute deviation** | **-0.33** | **0.064** | 33 | **+0.067** |
+| **aided SII** | **+0.28** | **0.088** | 37 | **+0.059** |
+| aided sensation level | +0.12 | 0.513 | 33 | -0.023 |
+
+Fitting accuracy recomputed under section 8.5: 224 ear-frequencies from 33
+ears, mean -2.0 dB, SD 4.6 dB, within 5 dB at 74%, beyond 10 dB at 4%, against
+the frozen 122, 18, -2.1, 4.4, 76% and 4%.
+
+Section 8.1 named the absolute deviation, then at p 0.101, as the test at risk
+if the sample doubled, and named in advance the two moves that would be
+tempting afterwards. Neither was made: the signed deviation was not substituted
+for the absolute one, and no ear was dropped. Ears excluded for missing data,
+as section 8.4 permits and requires to be counted: of the 40 aided ears, three
+have no verification record, two have one saved only as a graph and so carrying
+no numbers, and two carry a target without a laboratory measurement, which
+leaves 33. The aided SII rests on 37, since it is printed on the graph as well
+as the table. The participant codes are in `VERIFIT-EXTRACTION.md`, which is not
+part of the public supplement.
+
+Two independent checks, run by the loudness-model session on 2026-12-10 and
+logged in `Data/Verifit/_extraction/`:
+
+- A separate extraction of the printouts, written independently and by a
+  different method, agrees with the completed workbook on all 609 target,
+  laboratory, personal and threshold values and on all 37 SII values.
+- The outcome above was reproduced by running the code as it stood at bb4bea5,
+  the commit before any of this work, on the completed sheet. The correlations
+  and the rise from 0.210 to 0.269 are identical, so the failure does not depend
+  on the change made to `sec_fitvar` at the same time. That change was to score
+  each addition against the pre-fitting model refitted on its own ears; the
+  frozen code scored against an unmatched baseline and closed with a hard-coded
+  sentence asserting that no post-fitting measure improves the prediction.
+
+One ear of the 33 carries a target at 1 and 2 kHz but none at 4 kHz, and the
+frozen means use `omitnan`, so it enters on two frequencies. Section 8.2
+specifies the mean over 1, 2 and 4 kHz without saying what a two-frequency ear
+does, and section 8.4 permits exclusion for missing data provided the count is
+reported. Both readings are reported: with that ear the absolute deviation is
+-0.33 at p 0.064 on 33 ears, without it -0.34 at p 0.061 on 32, and every
+verdict is the same. The manuscript states this.
+
+Section 4.5 paragraph three of the manuscript was rewritten, and section 4.6,
+section 5 and the abstract were qualified, on 2026-12-10. The frozen baseline
+below is left exactly as it was written.
 
 ## 8.1 Why this needs fixing in advance
 

@@ -522,9 +522,28 @@ function S = sec_fitting(D)
         S.n_pts, S.n_dev, S.bias, S.sd));
     line('within 5 dB of target', sprintf('%.0f%%', 100*S.within5));
     line('beyond 10 dB of target', sprintf('%.0f%%', 100*S.beyond10));
-    line('manuscript text', sprintf(['section 4.5 quotes n=%d ears, %d ear-frequencies, SD %.1f dB, ' ...
-        '%.0f%% within 5 dB, %.0f%% beyond 10; update it if these differ'], ...
-        S.n_dev, S.n_pts, S.sd, 100*S.within5, 100*S.beyond10));
+    % PRESPECIFICATION section 8.5 asks for these to be compared with what the
+    % text says, not merely reprinted beside it, so the sentence is read back
+    % out of the manuscript and the five numbers are checked one by one.
+    S.quoted = local_quoted('HAB_prediction.md');
+    if (isempty(S.quoted))
+        line('manuscript text', sprintf(['section 4.5 should quote n=%d ears, %d ear-frequencies, ' ...
+            'SD %.1f dB, %.0f%% within 5 dB, %.0f%% beyond 10 (source not readable)'], ...
+            S.n_dev, S.n_pts, S.sd, 100*S.within5, 100*S.beyond10));
+    else
+        got = [S.n_dev S.n_pts S.sd 100*S.within5 100*S.beyond10];
+        bad = find(abs(got - S.quoted) > [0 0 0.05 0.5 0.5]);
+        nm  = {'ears', 'ear-frequencies', 'SD', 'within 5 dB', 'beyond 10 dB'};
+        if (isempty(bad))
+            line('manuscript text', sprintf(['section 4.5 agrees: %d ears, %d ear-frequencies, ' ...
+                'SD %.1f dB, %.0f%% within 5 dB, %.0f%% beyond 10'], got));
+        else
+            for b = bad
+                line('MANUSCRIPT DIFFERS', sprintf('%s: text says %g, script says %g', ...
+                    nm{b}, S.quoted(b), got(b)));
+            end
+        end
+    end
 
     % kept for sec_fitvar, which asks whether any of this predicts the residual
     S.ids = id(k); S.tgt = tgt; S.lab = lab; S.fq = fq(:)';
@@ -783,6 +802,21 @@ end
 %  FITTING VARIABILITY AS A PREDICTOR
 %  ======================================================================
 
+function v = local_quoted(mdfile)
+% The five fitting-accuracy figures as section 4.5 states them, or [] if the
+% sentence cannot be found. Read from the markdown so the check fails loudly
+% when the text and the script drift apart.
+    v = [];
+    if (exist(mdfile, 'file') ~= 2), return; end
+    t = fileread(mdfile);
+    a = regexp(t, ['For the (\d+) ears with both a prescriptive target and a ' ...
+        'laboratory measurement on record, (\d+) ear-frequencies'], 'tokens', 'once');
+    b = regexp(t, ['standard deviation of ([\d.]+) dB, falling within 5 dB of target at ' ...
+        '(\d+)% of ear-frequencies and beyond 10 dB at (\d+)%'], 'tokens', 'once');
+    if (isempty(a) || isempty(b)), return; end
+    v = [str2double(a{1}) str2double(a{2}) str2double(b{1}) str2double(b{2}) str2double(b{3})];
+end
+
 function S = sec_fitvar(D, F)
 % Does knowing how well the aid was actually fitted improve the prediction?
 %
@@ -820,15 +854,20 @@ function S = sec_fitvar(D, F)
     if (isempty(F.thr)), mSL = nan(numel(k),1);
     else, mSL = mean(F.lab(j,kf) - F.thr(j,kf), 2, 'omitnan'); end
 
-    cs = { 'pre-fitting: wPTA, PTA3, PC',          Xs
-           'aided SII alone',                     sii
-           'aided sensation level, 1 to 4 kHz',   mSL
-           'pre-fitting + SII',                   [Xs sii]
-           'pre-fitting + sensation level',       [Xs mSL]
-           'pre-fitting + deviation from target', [Xs mERR]
-           'pre-fitting + absolute deviation',    [Xs aERR] };
-    fprintf('  %-38s %8s %8s %8s %6s\n', 'predictors of aided pPTA', 'RMSE', 'R2', 'r', 'n');
-    S.rows = {};
+    % The added measures are not all available on the same ears, so each
+    % addition is scored against the pre-fitting model REFITTED ON ITS OWN
+    % ears. PRESPECIFICATION section 8.3 turns on whether an addition raises
+    % cross-validated R-squared, and an unmatched baseline cannot answer that.
+    cs = { 'pre-fitting: wPTA, PTA3, PC',          Xs,          false
+           'aided SII alone',                     sii,          false
+           'aided sensation level, 1 to 4 kHz',   mSL,          false
+           'pre-fitting + SII',                   [Xs sii],     true
+           'pre-fitting + sensation level',       [Xs mSL],     true
+           'pre-fitting + deviation from target', [Xs mERR],    true
+           'pre-fitting + absolute deviation',    [Xs aERR],    true };
+    fprintf('  %-38s %8s %8s %8s %6s %9s %7s\n', 'predictors of aided pPTA', ...
+            'RMSE', 'R2', 'r', 'n', 'base R2', 'change');
+    S.rows = {}; S.gain = {};
     for c = 1:size(cs,1)
         Z = cs{c,2};
         if (all(isnan(Z(:))))
@@ -837,7 +876,14 @@ function S = sec_fitvar(D, F)
         q = all(isfinite(Z), 2);
         p = loo(Z(q,:), pas(q), pus(q));
         sc = score(p, ys(q));
-        fprintf('  %-38s %8.2f %8.3f %8.2f %6d\n', cs{c,1}, sc.rmse, sc.r2, sc.r, sum(q));
+        if (cs{c,3})
+            scb = score(loo(Xs(q,:), pas(q), pus(q)), ys(q));
+            fprintf('  %-38s %8.2f %8.3f %8.2f %6d %9.3f %+7.3f\n', ...
+                    cs{c,1}, sc.rmse, sc.r2, sc.r, sum(q), scb.r2, sc.r2 - scb.r2);
+            S.gain = [S.gain; {cs{c,1}, scb.r2, sc.r2, sc.r2 - scb.r2, sum(q)}];
+        else
+            fprintf('  %-38s %8.2f %8.3f %8.2f %6d\n', cs{c,1}, sc.rmse, sc.r2, sc.r, sum(q));
+        end
         S.rows = [S.rows; {cs{c,1}, sc.rmse, sc.r2, sc.r, sum(q)}];
     end
 
@@ -853,8 +899,23 @@ function S = sec_fitvar(D, F)
         fprintf('    %-34s r %+.2f, p %.3f, n %d\n', nmv{c}, rr, pp, sum(q));
         S.cor = [S.cor; {nmv{c}, rr, pp, sum(q)}];
     end
-    line('', 'no post-fitting measure improves the prediction, so the unexplained');
-    line('', 'variance is listener-side rather than fitting-side. Small n, weak tests.');
+    % PRESPECIFICATION section 8.3: the set-aside stands only if all four
+    % measures miss p < 0.10 AND no addition raises cross-validated R-squared.
+    % The verdict is computed, never asserted, because the rule was fixed
+    % before the ears that decide it were read.
+    hit = {}; for c = 1:size(S.cor,1), if (S.cor{c,3} < 0.10), hit{end+1} = S.cor{c,1}; end, end %#ok<AGROW>
+    up  = {}; for c = 1:size(S.gain,1), if (S.gain{c,4} > 0), up{end+1} = S.gain{c,1}; end, end %#ok<AGROW>
+    S.hit = hit; S.up = up;
+    S.setaside = isempty(hit) && isempty(up);
+    if (S.setaside)
+        line('prespecification 8.3', 'the set-aside STANDS: all four miss p < 0.10 and no addition raises R2');
+        line('', 'the unexplained variance is listener-side rather than fitting-side');
+    else
+        line('prespecification 8.3', 'the set-aside FAILS and this is reported as a finding');
+        if (~isempty(hit)), line('  reaching p < 0.10', strjoin(hit, '; ')); end
+        if (~isempty(up)),  line('  raising matched R2', strjoin(up, '; ')); end
+        line('', 'section 4.5 paragraph three, section 5 and the abstract are qualified accordingly');
+    end
     S.ok = true;
 end
 
