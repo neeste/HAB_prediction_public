@@ -903,6 +903,20 @@ function S = sec_owndev(D, F)
     S.ok = true;
 end
 
+function v = local_quoted_fml(mdfile)
+% The three figures of the formula-subgroup sentence in section 4.5, read back
+% out of the prose so that a number edited in one place and not the other is
+% caught rather than trusted.
+    v = [];
+    if (~isfile(mdfile)), return; end
+    t = fileread(mdfile);
+    pat = ['within the (\d+) ears verified against NAL-NL1 targets the ' ...
+           'correlation is (-?\d*\.?\d+) with the model refitted on them, ' ...
+           'against (-?\d*\.?\d+) pooled'];
+    g = regexp(t, pat, 'tokens', 'once');
+    if (numel(g) == 3), v = cellfun(@str2double, g); end
+end
+
 function v = local_quoted_own(mdfile)
 % The eleven own-aid figures as section 4.5 states them, or [] if the sentences
 % cannot be found. Same purpose as local_quoted: fail loudly on drift.
@@ -1030,6 +1044,81 @@ function S = sec_fitvar(D, F)
         if (~isempty(hit)), line('  reaching p < 0.10', strjoin(hit, '; ')); end
         if (~isempty(up)),  line('  raising matched R2', strjoin(up, '; ')); end
         line('', 'section 4.5 paragraph three, section 5 and the abstract are qualified accordingly');
+    end
+
+    % SECTION 4.5, robustness. The prescriptive formula is not uniform
+    % (section 2.1), so the correlation above could in principle be a
+    % difference between the two formula groups rather than an association
+    % inside either. This asks directly, with the model refitted within each
+    % group so that no ear is scored against a fit the other group helped
+    % make. Added after the formulas were found in the analyzer records and
+    % NOT prespecified: it checks a reported number and decides nothing.
+    S.fml = [];
+    fnv = 'verifit_inventory.csv';
+    if (~isfile(fnv))
+        line('formula subgroup', 'needs verifit_inventory.csv');
+    else
+        V = readtable(fnv, 'TextType', 'string');
+        isl = V.filename_label == "lab";
+        fl = V.formula(isl);
+        [uf, ~, gi] = unique(V.folder(isl));
+        ufm = strings(numel(uf), 1);
+        for c = 1:numel(uf)
+            u = unique(fl(gi == c));
+            if (numel(u) == 1), ufm(c) = u; else, ufm(c) = "MIXED"; end
+        end
+        [got, w] = ismember(string(D.id(a(k))), uf);
+        fm = repmat("none", numel(k), 1); fm(got) = ufm(w(got));
+        if (any(fm == "MIXED"))
+            line('WARNING', 'a folder carries two formulas on its lab rows');
+        end
+        qa  = isfinite(aERR) & isfinite(r0);
+        nmf = ["NAL-NL1" "NAL-NL2"];
+        rf  = nan(1,2); nf = zeros(1,2);
+        fprintf('  %s\n', 'the prescriptive formula is not the source:');
+        for c = 1:2
+            m = qa & (fm == nmf(c)); nf(c) = sum(m);
+            lbl = char("within the " + nmf(c) + " ears");
+            if (nf(c) < 8)
+                fprintf('    %-34s %d ears, too few to refit\n', lbl, nf(c)); continue
+            end
+            rg = ys(m) - loo(Xs(m,:), pas(m), pus(m));
+            [r1, p1] = corr(aERR(m), rg); rf(c) = r1;
+            fprintf('    %-34s r %+.2f, p %.3f, n %d\n', lbl, r1, p1, nf(c));
+        end
+        m1 = qa & (fm == nmf(1)); m2 = qa & (fm == nmf(2));
+        if (sum(m1) > 2 && sum(m2) > 2)
+            [~, pd] = ttest2(aERR(m1), aERR(m2));
+            [~, pz] = ttest2(r0(m1), r0(m2));
+            fprintf('    %-34s %.2f vs %.2f dB, p %.3f\n', ...
+                    'group difference, deviation', mean(aERR(m1)), mean(aERR(m2)), pd);
+            fprintf('    %-34s %+.2f vs %+.2f dB, p %.3f\n', ...
+                    'group difference, residual', mean(r0(m1)), mean(r0(m2)), pz);
+            S.fml = struct('r', rf, 'n', nf, 'pdev', pd, 'pres', pz);
+        end
+
+        % the same drift check the rest of section 4.5 carries
+        rpool = nan;
+        for c = 1:size(S.cor,1)
+            if (strcmp(S.cor{c,1}, 'absolute deviation')), rpool = S.cor{c,2}; end
+        end
+        qt = local_quoted_fml('HAB_prediction.md');
+        if (isempty(qt))
+            line('manuscript text', 'no formula-subgroup sentence found in section 4.5');
+        else
+            got2 = [nf(1) rf(1) rpool];
+            bad  = find(abs(got2 - qt) > [0 0.005 0.005]);
+            nm2  = {'NAL-NL1 ears', 'within-group r', 'pooled r'};
+            if (isempty(bad))
+                line('manuscript text', sprintf(['section 4.5 agrees on the formula ' ...
+                     'subgroup: %d ears, r %+.2f within, %+.2f pooled'], nf(1), rf(1), rpool));
+            else
+                for c = bad
+                    line('MANUSCRIPT DIFFERS', sprintf('%s: text says %g, script says %g', ...
+                         nm2{c}, qt(c), got2(c)));
+                end
+            end
+        end
     end
     S.ok = true;
 end
