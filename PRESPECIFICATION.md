@@ -234,6 +234,23 @@ these data where that deviation is large. It is not confirmatory, it does not
 enter any model, and no conclusion of this plan rests on it. The frozen baseline
 below is left exactly as it was written.
 
+A second analysis outside this plan was added on 2026-12-10, for a different
+reason: it defends a prespecified result rather than extending it. The analyzer
+records show that the prescriptive formula was not uniform, so the association
+this plan tests could in principle be a difference between two formula groups
+rather than an association inside either. `sec_fitvar` asks directly, refitting
+the model within each group so that no ear is scored against a fit the other
+group helped make. Within the 24 ears verified against NAL-NL1 targets the
+correlation is -0.31 against -0.33 pooled, and the groups differ in neither the
+deviation from target (4.56 against 5.63 dB, p 0.283) nor the residual (+1.08
+against -0.62 dB, p 0.478); the nine NAL-NL2 ears are printed and are too few to
+read. This is a robustness check on a number section 8.3 already decided, not a
+test of its own: it was devised after the formulas were found, it cannot change
+the section 8.3 verdict either way, and section 4.5 states in the text that it
+was not prespecified. The manuscript's three figures for it are read back out of
+the prose and compared with the computed values, as the rest of section 4.5
+already is.
+
 ## 8.1 Why this needs fixing in advance
 
 Section 4.5 sets fitting variability aside as an explanation for the
