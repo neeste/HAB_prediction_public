@@ -29,7 +29,7 @@ subtracting the measured unaided value, scored against benefit:
 
 | model | parameters | R-squared (LOO) | RMSE, dB | r |
 |---|---:|---:|---:|---:|
-| PTA + PTA3 + PC (the reported model) | 4 | 0.277 | 6.23 | 0.532 |
+| wPTA + PTA3 + PC (the reported model) | 4 | 0.277 | 6.23 | 0.532 |
 | level + difference + PC (same model, rewritten) | 4 | 0.277 | 6.23 | 0.532 |
 | difference + PC | 3 | 0.290 | 6.17 | 0.553 |
 | level + PC | 3 | 0.058 | 7.10 | 0.349 |
@@ -37,7 +37,7 @@ subtracting the measured unaided value, scored against benefit:
 | 6 kHz threshold + PC | 3 | 0.381 | 5.76 | 0.617 |
 | 8 kHz threshold + PTA3 + PC | 4 | 0.260 | 6.29 | 0.523 |
 | PC alone | 2 | 0.058 | 7.10 | 0.387 |
-| PTA + PTA3, no consonant test | 3 | 0.095 | 6.96 | 0.462 |
+| wPTA + PTA3, no consonant test | 3 | 0.095 | 6.96 | 0.462 |
 
 Every row of that table is reproduced by `hab_manuscript('prespec')`, using the
 frozen definitions in section 2, so it can be checked against the code rather
@@ -54,11 +54,13 @@ high-minus-low slope.
 
 These are fixed and will not be recomputed, refitted or reweighted.
 
-- **PTA** = speech-weighted average of the air-conduction thresholds at 0.25,
+- **wPTA** = speech-weighted average of the air-conduction thresholds at 0.25,
   1.5, 4 and 8 kHz, weights 0.0957287186, 0.3791137341, 0.3180954286,
-  0.2070621186, in that order. The weights are frozen at these values.
+  0.2070621186, in that order. The weights are frozen at these values. This
+  quantity was written PTA in the copy of this document dated 2026-11-23 and
+  is renamed here to match the manuscript. The definition is unchanged.
 - **PTA3** = unweighted mean of the air-conduction thresholds at 1, 2 and 4 kHz.
-- **level** = (PTA + PTA3) / 2. **difference** = PTA - PTA3. Note that
+- **level** = (wPTA + PTA3) / 2. **difference** = wPTA - PTA3. Note that
   `difference` is *not* the `dif` column of the candidate matrix in
   `hab_manuscript.m>candidates`, which is a questionnaire field.
 - **ac6**, **ac8** = air-conduction threshold at 6 and at 8 kHz, in dB HL.
@@ -73,7 +75,7 @@ These are fixed and will not be recomputed, refitted or reweighted.
 ## 3. Test 1, primary: the level term is inert
 
 **Hypothesis.** `aided pPTA ~ 1 + difference + PC` predicts new ears no worse
-than `aided pPTA ~ 1 + PTA + PTA3 + PC`.
+than `aided pPTA ~ 1 + wPTA + PTA3 + PC`.
 
 **Confirmed if** the reduced model's RMSE on the new ears exceeds the
 four-parameter model's by no more than 1.0 dB. The margin is set by the
@@ -135,7 +137,7 @@ tests and counted.
 ## 6. What will not be done
 
 - No reselection from the 16 candidates. The candidate search is closed.
-- No refitting of the PTA weights or the pPTA mapping.
+- No refitting of the wPTA weights or the pPTA mapping.
 - No addition of loudness scaling, self-reported handicap, age, or any
   post-fitting measure, all of which lowered cross-validated accuracy on the
   40 ears.
@@ -212,7 +214,7 @@ Computed at 1, 2 and 4 kHz only, from the sheet named `65`:
 - **aided SII** = the sheet's aided speech intelligibility index.
 - **aided sensation level** = mean over those frequencies of (Lab - threshold).
 - **residual** = measured benefit minus the leave-one-out prediction of the
-  pre-fitting model `PTA + PTA3 + PC`, fitted on the ears available for that
+  pre-fitting model `wPTA + PTA3 + PC`, fitted on the ears available for that
   comparison.
 
 The frequency set is frozen at 1, 2 and 4 kHz. The screen is the two-sided

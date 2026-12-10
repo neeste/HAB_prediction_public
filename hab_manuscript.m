@@ -69,6 +69,7 @@ function S = hab_manuscript(mode)
     R.head = sec_headroom(D, R.boot);
     R.fvar = sec_fitvar(D, R.fit);
     R.sup  = sec_suppression(D);
+    R.sii  = sec_sii(D);
     R.lp   = sec_labper(D);
     R.sabv = sec_sabv(D);
     R.clin = sec_clinical(D);
@@ -916,14 +917,85 @@ function S = sec_suppression(D)
     S.ran = true;
 end
 
-function s = suprow(lbl, extra, D, a, w, audonly)
+function s = suprow(lbl, extra, D, a, w, audonly, bare)
     if (nargin < 6), audonly = false; end
+    if (nargin < 7), bare = false; end
     k = a & ~isnan(w);                       % one common set of ears
     X = [D.pta(k) D.pta3(k)];
+    if (bare), X = zeros(sum(k),0); end      % the extra column on its own
     if (~audonly), X = [X D.pc(k)]; end
     if (~isempty(extra)), X = [X extra(k)]; end
     s = score(loo(X, D.pptaA(k), D.pptaU(k)), D.ahab(k));
     fprintf('  %-40s %6.3f %8.2f %9.3f %6d\n', lbl, s.r, s.rmse, s.r2, sum(k));
+end
+
+%% ======================================================================
+%  THE UNAIDED SPEECH INTELLIGIBILITY INDEX, POST HOC
+%  ======================================================================
+
+function S = sec_sii(D)
+    head('SECTION 4.1', 'the unaided speech intelligibility index, post hoc');
+    S = struct('ran', false);
+    try
+        Q = sii_unaided(D);
+    catch err
+        line('skipped', err.message); return;
+    end
+    a = D.mAid & isfinite(Q.sii);
+    v = Q.sii;
+
+    line('measurement basis', sprintf( ...
+        'in-speech SNR recovered as %.1f, %.1f, %.1f, %.1f and %.1f dB against the nominal 0, 3, 4, 15 and 18', ...
+        arrayfun(@(x) mean(Q.snr_meas(Q.snr == x)), [0 3 4 15 18])));
+    ok = isfinite(v);
+    p3 = mean(D.ac(:,[4 6 8]), 2);
+    q  = quantile(p3(ok), [0 0.25 0.75 1]);
+    line('behavior', sprintf( ...
+        '%.3f in the mildest quartile of PTA3 falling to %.3f in the most impaired; r = %+.3f with PTA3, %+.3f with unaided PC', ...
+        mean(v(ok & p3 <= q(2))), mean(v(ok & p3 >= q(3))), ...
+        corr(v(ok), p3(ok)), corr(v(a), D.pc(a))));
+
+    fprintf('\n  %-40s %6s %8s %9s %6s\n', 'predicting benefit from', 'r', 'RMSE', 'R-sq(cv)', 'n');
+    S.sii = suprow('the SII alone',                   v, D, a, v, true, true);
+    S.aud = suprow('the audiogram alone',             [], D, a, v, true);
+    S.sel = suprow('wPTA + PTA3 + PC (selected)',     [], D, a, v);
+    S.add = suprow('  plus the SII',                  v, D, a, v);
+
+    % the levels, where the audiogram does well and the index does not
+    k = a;
+    S.lvlU = [loo_r2([D.pta(k) D.pta3(k)], D.pptaU(k)) loo_r2(v(k), D.pptaU(k))];
+    S.lvlA = [loo_r2([D.pta(k) D.pta3(k)], D.pptaA(k)) loo_r2(v(k), D.pptaA(k))];
+    line('predicting the levels', sprintf( ...
+        'R-sq(cv) for the unaided average %.3f from the audiogram against %.3f from the SII; aided %.3f against %.3f', ...
+        S.lvlU(1), S.lvlU(2), S.lvlA(1), S.lvlA(2)));
+
+    % is the gain from the fourth term inside the noise
+    Xs = [D.pta(k) D.pta3(k) D.pc(k)];
+    es = loo(Xs, D.pptaA(k), D.pptaU(k)) - D.ahab(k);
+    ev = loo([Xs v(k)], D.pptaA(k), D.pptaU(k)) - D.ahab(k);
+    d  = es.^2 - ev.^2;
+    rng(7);
+    B = 10000; n = numel(d); bs = zeros(B,1);
+    for b = 1:B, bs(b) = mean(d(randi(n,n,1))); end
+    ci = prctile(bs, [2.5 97.5]);
+    S.dci = ci; S.dmean = mean(d);
+    line('paired squared error', sprintf( ...
+        'mean reduction %+.2f dB-sq, 95%% bootstrap interval %+.2f to %+.2f, Wilcoxon p = %.3f, the SII worse in %.0f%% of resamples', ...
+        mean(d), ci(1), ci(2), signrank(es.^2, ev.^2), 100*mean(bs < 0)));
+    line('verdict', sprintf( ...
+        'alone %.3f, below the %.3f of predicting the cohort mean; as a fourth term R-sq(cv) %+.3f, to %.3f from %.3f', ...
+        S.sii.r2, -1/sum(a), S.add.r2 - S.sel.r2, S.add.r2, S.sel.r2));
+    S.ran = true;
+end
+
+function r2 = loo_r2(X, y)
+    n = numel(y); p = zeros(n,1);
+    for i = 1:n
+        tr = [1:i-1 i+1:n];
+        b = [ones(numel(tr),1) X(tr,:)] \ y(tr);
+        p(i) = [1 X(i,:)] * b;
+    end
+    r2 = 1 - sum((p-y).^2) / sum((y-mean(y)).^2);
 end
 
 %% ======================================================================
