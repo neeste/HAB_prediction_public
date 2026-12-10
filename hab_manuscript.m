@@ -400,6 +400,20 @@ function S = sec_alternatives(D)
     fprintf('  %-46s %7s %8s\n', 'model', 'RMSE', 'R-sq(cv)');
     fprintf('  %-46s %7.2f %8.3f\n', 'wPTA + PTA3 + PC', S.base.rmse, S.base.r2);
 
+    % (a0) the fitted wPTA weights dropped entirely, in favor of one raw
+    %      high-frequency threshold. wPTA's weights were optimized on this
+    %      cohort (section 2.2), so these rows are what the result looks
+    %      like with no fitted audiogram summary in it at all. Section 3.7
+    %      quotes them.
+    S.raw = [];
+    for kf = [10 9]                     % 8 kHz and 6 kHz in D.ac
+        v = sc(loo([D.ac(a,kf) D.pc(a)], pa, u), y);
+        fprintf('  %-46s %7.2f %8.3f\n', ...
+            sprintf('  %g kHz threshold + PC, no fitted weights', D.frq(kf)/1000), ...
+            v.rmse, v.r2);
+        S.raw(end+1,:) = [D.frq(kf) v.rmse v.r2];
+    end
+
     % (a) principal components of the whole confusion matrix, in place of
     %     the single percent-correct summary
     C = zeros(n, 110);
@@ -1810,6 +1824,7 @@ function D = load_all
     D.age = A{:,2};
     D.female = startsWith(upper(string(A{:,3})), 'F');
     D.ac = table2array(A(:,5:14));            % 0.25 to 8 kHz
+    D.frq = [250 500 750 1000 1500 2000 3000 4000 6000 8000];  % the columns of D.ac
     D.pta3 = mean(D.ac(:,[4 6 8]), 2);        % 1, 2 and 4 kHz
     D.pta3_col = table2array(A(:,15));        % the workbook's own column
     D.ptaw = [0.0957287186 0.3791137341 0.3180954286 0.2070621186];
