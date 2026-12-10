@@ -875,7 +875,51 @@ function S = sec_owndev(D, F)
     line('vs own-aid signed deviation',   pr(S.r.sgn,  S.r.psgn,  S.sP, adv));
     line('vs the extra deviation it carried', pr(S.r.xtra, S.r.pxtra, S.aP - S.aL, adv));
     line('reading', 'all in the direction under-amplification predicts, none significant');
+
+    % Same rule as sec_fitting: the figures section 4.5 quotes are read back out
+    % of the manuscript and compared, not reprinted beside it.
+    S.quoted = local_quoted_own('HAB_prediction.md');
+    got = [mean(S.aP(b)) mean(S.aL(b)) mean(S.sP(b)) mean(S.sL(b)) ...
+           sum(S.aP(b) < S.aL(b)) S.nboth S.r.sgn S.r.psgn S.r.abs S.r.pabs ...
+           sum(isfinite(S.sP) & isfinite(adv))];
+    nm = {'own absolute deviation','laboratory absolute deviation', ...
+          'own signed deviation','laboratory signed deviation','own aid closer', ...
+          'ears with both','r signed','p signed','r absolute','p absolute','ears correlated'};
+    tol = [0.05 0.05 0.05 0.05 0 0 0.005 0.0005 0.005 0.0005 0];
+    if (isempty(S.quoted))
+        line('manuscript text', 'section 4.5 source not readable');
+    else
+        bad = find(abs(got - S.quoted) > tol);
+        if (isempty(bad))
+            line('manuscript text', sprintf(['section 4.5 agrees on all %d own-aid ' ...
+                'figures'], numel(got)));
+        else
+            for q = bad
+                line('MANUSCRIPT DIFFERS', sprintf('%s: text says %g, script says %g', ...
+                    nm{q}, S.quoted(q), got(q)));
+            end
+        end
+    end
     S.ok = true;
+end
+
+function v = local_quoted_own(mdfile)
+% The eleven own-aid figures as section 4.5 states them, or [] if the sentences
+% cannot be found. Same purpose as local_quoted: fail loudly on drift.
+    v = [];
+    if (exist(mdfile, 'file') ~= 2), return; end
+    t = fileread(mdfile);
+    a = regexp(t, ['On the (\d+) ears with both devices measured, the own aid deviated ' ...
+        'from target by ([\d.]+) dB at 1, 2 and 4 kHz against ([\d.]+) dB'], 'tokens', 'once');
+    b = regexp(t, '([\d.]+) dB below target against ([\d.]+) dB', 'tokens', 'once');
+    c = regexp(t, 'the closer of the two in (\d+) ear of the (\d+)', 'tokens', 'once');
+    d = regexp(t, ['Across the (\d+) ears with an own-aid measurement.{0,200}?a correlation ' ...
+        'of (-[\d.]+) with the signed deviation \(p ([\d.]+)\) and \+([\d.]+) with its ' ...
+        'absolute value \(p ([\d.]+)\)'], 'tokens', 'once');
+    if (isempty(a) || isempty(b) || isempty(c) || isempty(d)), return; end
+    g = @(x) str2double(x);
+    v = [g(a{2}) g(a{3}) -g(b{1}) -g(b{2}) g(c{1}) g(a{1}) ...
+         g(d{2}) g(d{3}) g(d{4}) g(d{5}) g(d{1})];
 end
 
 function [r, p] = cor(x, y)
