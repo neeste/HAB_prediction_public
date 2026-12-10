@@ -1,6 +1,6 @@
 # Supplementary Material
 
-Harris, S. E., Bosen, A. K., and Neely, S. T. *Predicting hearing-aid benefit
+Bosen, A. K., Harris, S. E., and Neely, S. T. *Predicting hearing-aid benefit
 before fitting.* Submitted to Frontiers in Audiology and Otology.
 
 This repository is the paper's Supplementary Material: what is needed to

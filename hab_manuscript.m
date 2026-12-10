@@ -1,6 +1,6 @@
 % HAB_MANUSCRIPT  Reproduce every numbered value in the manuscript
 %
-%   Harris, Bosen and Neely, "Predicting hearing-aid benefit before
+%   Bosen, Harris and Neely, "Predicting hearing-aid benefit before
 %   fitting".
 %
 % Run from the folder holding the four data files:
