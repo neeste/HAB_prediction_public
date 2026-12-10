@@ -2,3 +2,8 @@
 .DS_Store
 figs/*.svg
 figs/*.err
+
+# per-participant records: ruled out of this repository 10 December 2026
+verifit_inventory.csv
+verifit_65dB_full.csv
+Data/
