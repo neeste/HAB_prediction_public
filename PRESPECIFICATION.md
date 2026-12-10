@@ -219,7 +219,19 @@ reported. Both readings are reported: with that ear the absolute deviation is
 verdict is the same. The manuscript states this.
 
 Section 4.5 paragraph three of the manuscript was rewritten, and section 4.6,
-section 5 and the abstract were qualified, on 2026-12-10. The frozen baseline
+section 5 and the abstract were qualified, on 2026-12-10.
+
+One analysis was added to section 4.5 on 2026-12-10 that is NOT part of this
+plan and is labeled exploratory in the text. The Personal block of the fitting
+workbook shows that the devices participants arrived wearing sat 12.9 dB from
+the same prescriptive target the laboratory fittings were verified against,
+against 5.1 dB for those fittings, and almost entirely below it. `sec_owndev`
+asks whether the ears whose own aid sat furthest below target are the ears the
+laboratory fitting helped most; the correlations run -0.36 and +0.35 at p 0.102
+and 0.113 on 22 ears. It is reported because section 4.5 now argues from the
+size of the fitting deviation and the own-aid condition is the only place in
+these data where that deviation is large. It is not confirmatory, it does not
+enter any model, and no conclusion of this plan rests on it. The frozen baseline
 below is left exactly as it was written.
 
 ## 8.1 Why this needs fixing in advance

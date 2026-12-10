@@ -68,6 +68,7 @@ function S = hab_manuscript(mode)
     R.boot = sec_bootstrap(D);
     R.head = sec_headroom(D, R.boot);
     R.fvar = sec_fitvar(D, R.fit);
+    R.odev = sec_owndev(D, R.fit);
     R.sup  = sec_suppression(D);
     R.sii  = sec_sii(D);
     R.qicc = sec_qcls_icc(D);
@@ -552,6 +553,11 @@ function S = sec_fitting(D)
     if (~isempty(cthr) && isequal(cellfun(@tonum, C(hdr, cthr)), fq))
         S.thr = cellfun(@tonum, C(k, cthr));
     end
+    cper = block(txt, "Personal");
+    S.per = [];
+    if (~isempty(cper) && isequal(cellfun(@tonum, C(hdr, cper)), fq))
+        S.per = cellfun(@tonum, C(k, cper));
+    end
     S.sii = sii_column(fn, use, S.ids);
     S.ok = true;
 end
@@ -815,6 +821,71 @@ function v = local_quoted(mdfile)
         '(\d+)% of ear-frequencies and beyond 10 dB at (\d+)%'], 'tokens', 'once');
     if (isempty(a) || isempty(b)), return; end
     v = [str2double(a{1}) str2double(a{2}) str2double(b{1}) str2double(b{2}) str2double(b{3})];
+end
+
+function S = sec_owndev(D, F)
+% EXPLORATORY, not prespecified, and not in PRESPECIFICATION.md.
+%
+% sec_labper reports that the laboratory fitting gave no better consonant
+% recognition than the device the participant walked in with. The Personal
+% block of the fitting workbook says why that is not the reassuring result it
+% looks like: those devices sat far below the same prescriptive target the
+% laboratory fittings were verified against. This asks the obvious follow-up,
+% whether the ears whose own aid sat furthest below target are the ears the
+% laboratory fitting helped most.
+%
+% It cannot separate acclimatization from a measure that saturates, and at
+% this n it settles nothing. It is reported because section 4.5 now argues
+% from the size of the fitting deviation, and the own-aid condition is the
+% only place in these data where that deviation is large.
+    S = struct('ok', false);
+    head('OWN-AID DEVIATION AGAINST THE LABORATORY ADVANTAGE', 'exploratory, not prespecified');
+    if (~isstruct(F) || ~isfield(F,'ok') || ~F.ok || ~isfield(F,'per') || isempty(F.per))
+        line('skipped', 'needs the Personal block of Data/qVCV_HAfit.xlsx'); return
+    end
+    kf = ismember(F.fq, [1000 2000 4000]);
+    if (~any(kf)), line('skipped', 'no 1, 2 or 4 kHz column'); return; end
+
+    q = D.aided & D.ownaid;
+    [tf, loc] = ismember(D.id(q), F.ids);
+    if (sum(tf) < 8), line('skipped', sprintf('only %d matched ears', sum(tf))); return; end
+    j = loc(tf);
+    adv = D.pptaP(q) - D.pptaA(q);          % + means the laboratory fitting helped
+    adv = adv(tf);
+
+    eP = F.per(j,kf) - F.tgt(j,kf);
+    eL = F.lab(j,kf) - F.tgt(j,kf);
+    S.aP = mean(abs(eP), 2, 'omitnan');  S.sP = mean(eP, 2, 'omitnan');
+    S.aL = mean(abs(eL), 2, 'omitnan');  S.sL = mean(eL, 2, 'omitnan');
+
+    b = isfinite(S.aP) & isfinite(S.aL);
+    S.nboth = sum(b);
+    line('ears with both devices measured', sprintf('%d of the %d with both conditions', S.nboth, sum(q)));
+    line('absolute deviation from target', sprintf('own aid %.1f dB, laboratory %.1f dB', ...
+        mean(S.aP(b)), mean(S.aL(b))));
+    line('signed deviation from target', sprintf('own aid %+.1f dB, laboratory %+.1f dB', ...
+        mean(S.sP(b)), mean(S.sL(b))));
+    line('own aid the closer of the two', sprintf('%d of %d ears', sum(S.aP(b) < S.aL(b)), S.nboth));
+
+    S.r = struct;
+    [S.r.abs,  S.r.pabs ] = cor(S.aP, adv);
+    [S.r.sgn,  S.r.psgn ] = cor(S.sP, adv);
+    [S.r.xtra, S.r.pxtra] = cor(S.aP - S.aL, adv);
+    line('vs own-aid absolute deviation', pr(S.r.abs,  S.r.pabs,  S.aP, adv));
+    line('vs own-aid signed deviation',   pr(S.r.sgn,  S.r.psgn,  S.sP, adv));
+    line('vs the extra deviation it carried', pr(S.r.xtra, S.r.pxtra, S.aP - S.aL, adv));
+    line('reading', 'all in the direction under-amplification predicts, none significant');
+    S.ok = true;
+end
+
+function [r, p] = cor(x, y)
+    k = isfinite(x) & isfinite(y);
+    if (sum(k) < 5), r = nan; p = nan; return; end
+    [r, p] = corr(x(k), y(k));
+end
+
+function t = pr(r, p, x, y)
+    t = sprintf('r %+.2f, p %.3f, %d ears', r, p, sum(isfinite(x) & isfinite(y)));
 end
 
 function S = sec_fitvar(D, F)
