@@ -70,6 +70,7 @@ function S = hab_manuscript(mode)
     R.fvar = sec_fitvar(D, R.fit);
     R.sup  = sec_suppression(D);
     R.sii  = sec_sii(D);
+    R.qicc = sec_qcls_icc(D);
     R.lp   = sec_labper(D);
     R.sabv = sec_sabv(D);
     R.clin = sec_clinical(D);
@@ -1726,6 +1727,79 @@ end
 %  data assembly
 %  ======================================================================
 
+function S = sec_qcls_icc(D)
+% Within-session repeatability of the six qCLS summaries, for section 4.4.
+%
+% Each listener scaled loudness twice per stimulus condition in one session.
+% The manuscript's predictors are the MEAN of the two runs of condition 1,
+% the tone, so ICC(A,2) is the figure that applies to them; ICC(A,1) would
+% describe a single run and is lower. The six summaries are defined here
+% exactly as in candidates(), on each run separately.
+%
+% WHAT THIS IS NOT. Both runs come from one session, so these are a CEILING
+% on across-session repeatability, which is the quantity a repeatability
+% criterion normally names. The hearing-loss listeners are the rows to read:
+% an ICC depends on the spread of the sample and the normal hearers widen it.
+% qcls_icc.m reports all three conditions, three groups and three ICC forms
+% with bootstrap intervals; this prints only what section 4.4 states.
+
+    A = []; B = []; isHL = [];
+    for i = 1:size(D.clsraw,1)
+        k = find(D.clscnd(i,:) == 1);
+        if (numel(k) ~= 2), continue; end
+        c1 = squeeze(D.clsraw(i,k(1),:,:));  c2 = squeeze(D.clsraw(i,k(2),:,:));
+        if (any(~isfinite(c1(:))) || any(~isfinite(c2(:)))), continue; end
+        A(end+1,:) = qsumm(c1, D.clsnh);     %#ok<AGROW>
+        B(end+1,:) = qsumm(c2, D.clsnh);     %#ok<AGROW>
+        isHL(end+1,1) = (i > D.clsnnh);      %#ok<AGROW>
+    end
+    isHL = logical(isHL);
+
+    nm = {'dynamic-range loss at 1.5 kHz', 'dynamic-range loss, 4-frequency mean', ...
+          'gain to normal loudness, CU 15 (soft)', 'gain to normal loudness, CU 25', ...
+          'gain to normal loudness, CU 35 (loud)', 'compression, CU 15 minus CU 35'};
+    head('qCLS REPEATABILITY', 'within session, a CEILING on across-session; hearing-loss listeners');
+    fprintf('  %-40s %3s %9s %9s\n', 'summary', 'n', 'ICC(A,2)', 'ICC(A,1)');
+    S = struct('name', {nm}, 'a2', [], 'a1', []);
+    for j = 1:6
+        Y = [A(isHL,j) B(isHL,j)];
+        [a1, a2] = icc2(Y);
+        S.a1(j) = a1;  S.a2(j) = a2;
+        fprintf('  %-40s %3d %9.3f %9.3f\n', nm{j}, size(Y,1), a2, a1);
+    end
+    [lo, jlo] = min(S.a2);  [hi, jhi] = max(S.a2);
+    line('two-run means, the form used as predictors', sprintf( ...
+        '%.2f (%s) to %.2f (%s)', lo, shortnm(jlo), hi, shortnm(jhi)));
+    line('', 'so the section 3.3 null is not attributable to unreliable predictors');
+end
+
+function t = shortnm(j)
+    sn = {'drl 1.5 kHz','drl mean','soft gain','medium gain','loud gain','compression'};
+    t = sn{j};
+end
+
+function v = qsumm(c, clsnh)
+% The six summaries, as candidates() defines them, on one run.
+    kf = [2 4 6 8];  cu = [3 5 7];
+    g = c - clsnh;
+    drl = (clsnh(:,10) - clsnh(:,1)) - (c(:,10) - c(:,1));
+    v = [drl(5), mean(drl(kf)), ...
+         mean(g(kf,cu(1))), mean(g(kf,cu(2))), mean(g(kf,cu(3))), ...
+         mean(g(kf,cu(1)) - g(kf,cu(3)))];
+end
+
+function [a1, a2] = icc2(Y)
+% Absolute-agreement ICC, two-way, for a single run (a1) and for the mean of
+% two runs (a2). McGraw and Wong; equivalently Shrout and Fleiss (2,1)/(2,k).
+    [n, k] = size(Y);
+    gm = mean(Y(:));  rm = mean(Y, 2);  cm = mean(Y, 1);
+    msr = k * sum((rm - gm).^2) / (n - 1);
+    msc = n * sum((cm - gm).^2) / (k - 1);
+    mse = sum(sum((Y - rm - cm + gm).^2)) / ((n - 1) * (k - 1));
+    a1 = (msr - mse) / (msr + (k-1)*mse + k*(msc - mse)/n);
+    a2 = (msr - mse) / (msr + (msc - mse)/n);
+end
+
 function D = load_all
     xls = fullfile('.', 'QuickTests_DATA.xlsx');
 
@@ -1812,6 +1886,7 @@ function D = load_all
     D.cls(loc(tf), :, :) = ell(tf, :, :);
     D.clsnh = squeeze(mean(ell(1:C.nnh,:,:), 1, 'omitnan'));
     D.hasCLS = ~isnan(D.cls(:,1,1));
+    D.clsraw = C.elcb;  D.clscnd = C.tcnd;  D.clsnnh = C.nnh;   % per-run, for sec_qcls_icc
     % No max(3,.) floor here. This quantity is nhDR - ownDR, so a small own
     % range makes it LARGE and a 3 dB floor acts on the opposite tail: of the
     % 40 aided ears it caught 4, whose own ranges were 97.2 to 100.3 dB, the
