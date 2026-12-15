@@ -1269,8 +1269,8 @@ function S = sec_sii(D)
     % Same rule as sec_fitting and sec_owndev: the figures section 4.4 quotes
     % are read back out of the manuscript and compared, not reprinted beside it.
     % This paragraph had no such check until 2026-12-14 and was stale, the
-    % HL063 3 kHz correction of 12-10 having moved six of its figures: the SII
-    % is the one analysis that reads all ten audiometric frequencies.
+    % 3 kHz audiogram correction of 12-10 having moved six of its figures:
+    % the SII is the one analysis that reads all ten audiometric frequencies.
     S.quoted = local_quoted_sii('HAB_prediction.md');
     got = [mean(v(ok & p3 <= q(2))) mean(v(ok & p3 >= q(3))) corr(v(a), D.pc(a)) ...
            S.sii.r2 -1/sum(a) S.lvlU(2) S.lvlU(1) S.lvlA(2) S.lvlA(1) ...
@@ -2164,8 +2164,8 @@ function D = load_all
     D.runUmean = mean(D.runU, 2, 'omitnan');
     % Columns 3:6 are per-block percent correct (8:11 are the matching pPTA
     % values; using 8:11 as PC yields plausible-looking nonsense). Three
-    % Run-3 entries in the workbook are above 100 (HL030 and HL052 at 746,
-    % HL063 at 338) and are screened to NaN here, so the block-3 row of
+    % Run-3 entries in the workbook are above 100 (two at 746 and one at
+    % 338) and are screened to NaN here, so the block-3 row of
     % sec_blocks rests on 37 of the 40 aided ears.
     pcu = align(setnan(table2array(V(:,3:6)), 100, 0), vid, D.id);
     pca = align(setnan(table2array(V(:,13)),  100, 0), vid, D.id);
