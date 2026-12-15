@@ -1,9 +1,16 @@
-function S = sii_unaided(D)
+function S = sii_unaided(D, Iov, Xov)
 %SII_UNAIDED  Unaided Speech Intelligibility Index for the qVCV test material.
 %
 %   S = SII_UNAIDED(D) takes the data structure from hab_manuscript('data')
 %   and returns the per-ear index in S.sii, with the per-token values in
 %   S.sii_token and the measured stimulus spectra in S.E and S.N.
+%
+%   S = SII_UNAIDED(D, I, X) replaces the band importance weights, the
+%   reference internal noise spectrum, or both, each as 18 values in the band
+%   order below; [] keeps the standard's. The tables are from S. T. Neely's
+%   records of ANSI S3.5-1997 rather than from a copy of it, so this exists to
+%   let `sii_wsens.m` measure what the section 4.1 result would do if a column
+%   were wrong. Nothing in the manuscript calls it with an override.
 %
 %   ANSI S3.5-1997, one-third-octave-band procedure, with self-speech masking
 %   and the upward spread of masking. The level distortion factor is 1 at this
@@ -29,6 +36,8 @@ function S = sii_unaided(D)
 %   without the stimulus waveforms. Delete that file to measure them again.
 
     if (nargin < 1), D = hab_manuscript('data'); end
+    if (nargin < 2), Iov = []; end
+    if (nargin < 3), Xov = []; end
 
     % --- ANSI S3.5-1997 one-third-octave bands -------------------------------
     fc  = [160 200 250 315 400 500 630 800 1000 1250 1600 2000 2500 3150 4000 5000 6300 8000];
@@ -37,6 +46,8 @@ function S = sii_unaided(D)
            0.0844 0.0882 0.0898 0.0868 0.0844 0.0771 0.0527 0.0364 0.0185];     % band importance
     X   = [0.6 -1.7 -3.9 -6.1 -8.2 -9.7 -10.8 -11.9 -12.5 ...                   % Table 1, reference
            -13.5 -15.4 -17.7 -21.2 -24.2 -25.9 -23.6 -15.8 -7.1];               % internal noise
+    if (~isempty(Iov)), I = reshape(Iov,1,[]); end      % sensitivity analysis only
+    if (~isempty(Xov)), X = reshape(Xov,1,[]); end
 
     B = stimulus_bands(fc, fhi);
 
