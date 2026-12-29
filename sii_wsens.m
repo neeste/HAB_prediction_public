@@ -8,7 +8,7 @@ function R = sii_wsens(ndraw)
 %   correlations alone. This recomputes the index under deliberately wrong
 %   tables and asks whether the three claims the manuscript makes survive.
 %
-%   The claims, from section 4.1 (manuscript section 4.4 text, line 235):
+%   The claims, from section 4.1 of the manuscript:
 %     V1  the index does not predict benefit: cross-validated R-squared alone
 %         below the -1/n obtained by predicting the cohort mean;
 %     V2  it predicts the two functional averages less well than the audiogram,

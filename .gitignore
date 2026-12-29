@@ -7,3 +7,14 @@ figs/*.err
 verifit_inventory.csv
 verifit_65dB_full.csv
 Data/
+
+# private analysis scripts that are not Supplementary Material. They were
+# copied into this working tree by mistake and OneDrive restores files deleted
+# here, so they are ignored rather than removed. qt_clinic.m names a
+# participant code; none of them generates a number the manuscript reports.
+cu5_constraint.m
+plot_hhi_drivers.m
+qcls_icc.m
+qt_clinic.m
+qt_trials.m
+slct_lstn.m

@@ -1266,8 +1266,11 @@ function S = sec_sii(D)
         'alone %.3f, below the %.3f of predicting the cohort mean; as a fourth term R-sq(cv) %+.3f, to %.3f from %.3f', ...
         S.sii.r2, -1/sum(a), S.add.r2 - S.sel.r2, S.add.r2, S.sel.r2));
 
-    % Same rule as sec_fitting and sec_owndev: the figures section 4.4 quotes
+    % Same rule as sec_fitting and sec_owndev: the figures section 4.1 quotes
     % are read back out of the manuscript and compared, not reprinted beside it.
+    % The label was "section 4.4" until 2026-12-29 and was wrong: the unaided
+    % index is discussed in 4.1, the aided one in 4.5, and 4.4 is the loudness
+    % summaries and the suppression index. sii_wsens.m had it right.
     % This paragraph had no such check until 2026-12-14 and was stale, the
     % 3 kHz audiogram correction of 12-10 having moved six of its figures:
     % the SII is the one analysis that reads all ten audiometric frequencies.
@@ -1283,11 +1286,11 @@ function S = sec_sii(D)
     tol = [0.0005 0.0005 0.0005 0.0005 0.0005 0.0005 0.0005 0.0005 0.0005 ...
            0.0005 0.0005 0.005 0.005];
     if (isempty(S.quoted))
-        line('manuscript text', 'section 4.4 source not readable');
+        line('manuscript text', 'section 4.1 source not readable');
     else
         bad = find(abs(got - S.quoted) > tol);
         if (isempty(bad))
-            line('manuscript text', sprintf(['section 4.4 agrees on all %d SII ' ...
+            line('manuscript text', sprintf(['section 4.1 agrees on all %d SII ' ...
                 'figures'], numel(got)));
         else
             for b = bad
@@ -1300,7 +1303,7 @@ function S = sec_sii(D)
 end
 
 function v = local_quoted_sii(mdfile)
-% The thirteen figures section 4.4 states for the unaided index, or [] if the
+% The thirteen figures section 4.1 states for the unaided index, or [] if the
 % sentences cannot be found.
     v = [];
     if (exist(mdfile, 'file') ~= 2), return; end
